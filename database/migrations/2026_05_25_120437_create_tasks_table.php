@@ -13,13 +13,18 @@ return new class extends Migration
     {
         Schema::create('tasks', function (Blueprint $table) {
             $table->id();
-            $table->uuid();
+            $table->uuid()->unique();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string("title");
-            $table->text("description");
+            $table->string('title');
+            $table->text('description');
             $table->enum('status', ['todo', 'in_progress', 'completed'])->default('todo');
             $table->enum('priority', ['low', 'medium', 'high'])->default('low');
+            $table->date('due_date')->nullable();
+            $table->time('reminder_time')->nullable();
             $table->timestamps();
+            $table->softDeletes();
+            $table->index('status');
+            $table->index('priority');
         });
     }
 
