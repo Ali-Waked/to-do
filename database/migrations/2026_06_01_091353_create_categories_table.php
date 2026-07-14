@@ -1,7 +1,7 @@
 <?php
 
-use App\Enums\CategoryIcon;
 use App\Enums\CategoryColor;
+use App\Enums\CategoryIcon;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

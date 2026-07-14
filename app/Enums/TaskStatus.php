@@ -2,9 +2,9 @@
 
 namespace App\Enums;
 
-enum TaskStatus : string
+enum TaskStatus: string
 {
-    case TODO = "todo";
-    case IN_PROGRESS = "in_progress";
-    case COMPLETED = "completed";
+    case TODO = 'todo';
+    case IN_PROGRESS = 'in_progress';
+    case COMPLETED = 'completed';
 }

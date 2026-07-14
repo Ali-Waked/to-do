@@ -2,11 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\CategoryColor;
+use App\Enums\CategoryIcon;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Enum;
-use App\Enums\CategoryIcon;
-use App\Enums\CategoryColor;
 
 class EditCategoryRequest extends FormRequest
 {
