@@ -6,12 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AddProjectMemberRequest;
 use App\Http\Requests\StoreProjectRequest;
 use App\Models\Project;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class ProjectController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): JsonResponse
     {
         $userId = $request->user()->id;
         $projects = Project::where(function ($query) use ($userId) {
@@ -22,7 +23,10 @@ class ProjectController extends Controller
             });
         })->with('team', 'creator', 'members')->get();
 
-        return Inertia::render('Projects/ProjectList', ['projects' => $projects]);
+        return response()->json([
+            'success' => true,
+            'data' => $projects,
+        ]);
     }
 
     public function store(StoreProjectRequest $request)
@@ -45,7 +49,7 @@ class ProjectController extends Controller
         $this->authorizeProject($project);
 
         return Inertia::render('Projects/ProjectBoard', [
-            'projectId' => $project->load('team', 'creator', 'members', 'epics.userStories', 'backlogs', 'sprints'),
+            'project' => $project->load('team', 'creator', 'members', 'epics.userStories', 'backlogs', 'sprints'),
         ]);
     }
 
