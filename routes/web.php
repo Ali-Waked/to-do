@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\TeamController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LandingPageController;
@@ -34,6 +35,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/teams/create', function () {
         return Inertia::render('Teams/TeamCreate');
     })->name('teams.create');
+
+    Route::post('/teams', [TeamController::class, 'store'])->name('teams.store');
 
     Route::get('/teams/{team}', function ($teamId) {
         $team = \App\Models\Team::findOrFail($teamId);
