@@ -127,7 +127,7 @@
                             </div>
                         </div>
                         <Link
-                            :href="route('tasks.edit', task.id)"
+                            :href="route('tasks.edit', task.uuid)"
                             class="opacity-0 group-hover:opacity-100 w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all"
                             :title="'Edit ' + task.title"
                         >
@@ -175,12 +175,7 @@ function deleteCategory() {
 }
 
 function toggleTask(task) {
-    const newStatus = task.status === 'completed' ? 'pending' : 'completed'
-    router.put(route('tasks.update', task.id), {
-        status: newStatus,
-        title: task.title,
-        priority: task.priority,
-    }, {
+    router.patch(route('tasks.toggle-status', task.uuid), {}, {
         preserveScroll: true,
     })
 }
