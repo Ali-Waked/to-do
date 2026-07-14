@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\TaskStatus;
 use App\Enums\TaskPriority;
+use App\Enums\TaskStatus;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Enum;
@@ -26,14 +26,14 @@ class AddTaskRequest extends FormRequest
     public function rules(): array
     {
         return [
-            "title"=>"required|string|max:255",
-            "description"=>"required|string",
-            "category_id"=>"required|exists:categories,id",
-            "priority"=>['required',new Enum(TaskPriority::class)],
-            "due_date"=>"required|date",
-            "reminder_time" => ['nullable','date_format:H:i'],
+            'title' => 'required|string|max:255',
+            'description' => 'required|string',
+            'category_id' => 'required|exists:categories,id',
+            'priority' => ['required', new Enum(TaskPriority::class)],
+            'due_date' => 'required|date',
+            'reminder_time' => ['nullable', 'date_format:H:i'],
             // "status"=>['required',Rule::enum(TaskStatus::class)],
-            'reminder_date'=>'nullable|date',
+            'reminder_date' => 'nullable|date',
         ];
     }
 }

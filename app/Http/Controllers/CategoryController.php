@@ -2,70 +2,78 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Contracts\View\View;
-use App\Models\Category;
+use App\Enums\CategoryColor;
+use App\Enums\CategoryIcon;
+use App\Enums\TaskPriority;
+use App\Enums\TaskStatus;
 use App\Http\Requests\AddCategoryRequest;
 use App\Http\Requests\EditCategoryRequest;
-use Illuminate\Support\Facades\Auth;
+use App\Models\Category;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
 
 class CategoryController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */ 
-    public function index():View
+    public function index()
     {
-        $categories =  Category::query()
-                        ->select('categories.*')
-                        ->withCount([
-                            'tasks',
-                            'tasks as completed_tasks_count' => function ($query) {
-                                $query->where('status', 'completed');
-                            }
-                        ])
-                        ->get();    
-        return view('categories.index',compact('categories'));
+        $categories = Category::query()
+            ->select('categories.*')
+            ->withCount([
+                'tasks',
+                'tasks as completed_tasks_count' => function ($query) {
+                    $query->where('status', 'completed');
+                },
+            ])
+            ->get();
+
+        $totalCategories = $categories->count();
+        $mostUsedCategory = $categories->sortByDesc('tasks_count')->first();
+        $tasksInCategories = $categories->sum('tasks_count');
+
+        $stats = [
+            'total' => $totalCategories,
+            'mostUsed' => $mostUsedCategory?->name ?? 'N/A',
+            'tasksInCategories' => $tasksInCategories,
+        ];
+
+        return Inertia::render('Categories/Index', [
+            'categories' => $categories,
+            'stats' => $stats,
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create():View
+    public function create()
     {
-        return view('categories.create');
+        return Inertia::render('Categories/Create', [
+            'colors' => collect(CategoryColor::cases())->map(fn ($c) => ['value' => $c->value, 'label' => $c->label()])->values()->toArray(),
+            'icons' => collect(CategoryIcon::cases())->map(fn ($i) => ['value' => $i->value, 'label' => $i->label()])->values()->toArray(),
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(AddCategoryRequest $request):RedirectResponse
+    public function store(AddCategoryRequest $request): RedirectResponse
     {
         $data = $request->validated();
         Category::create($data);
+
         return redirect()->route('categories.index')->with('success', 'Category created successfully');
     }
 
-    /**
-     * Display the specified resource.
-     */
-   public function show(Category $category):View
+    public function show(Category $category)
     {
         $category->load([
             'tasks' => function ($query) {
                 $query->latest();
-            }
+            },
         ]);
 
         $tasks = $category->tasks;
 
         $totalTasks = $tasks->count();
-        $completedTasks = $tasks->where('status', \App\Enums\TaskStatus::COMPLETED)->count();
-        $highPriority = $tasks->where('priority', \App\Enums\TaskPriority::HIGH)->count();
+        $completedTasks = $tasks->where('status', TaskStatus::COMPLETED)->count();
+        $highPriority = $tasks->where('priority', TaskPriority::HIGH)->count();
         $overdue = $tasks->where('due_date', '<', now())
-                        ->where('status', '!=', \App\Enums\TaskStatus::COMPLETED)
-                        ->count();
+            ->where('status', '!=', TaskStatus::COMPLETED)
+            ->count();
 
         $stats = [
             'progress' => $totalTasks > 0
@@ -76,37 +84,34 @@ class CategoryController extends Controller
             'overdue' => $overdue,
         ];
 
-        return view('categories.show', [
+        return Inertia::render('Categories/Show', [
             'category' => $category,
-            'tasks' => $tasks,
+            'tasks' => $tasks->values(),
             'stats' => $stats,
         ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Category $category):View
+    public function edit(Category $category)
     {
-        return view('categories.edit',compact('category'));
+        return Inertia::render('Categories/Edit', [
+            'category' => $category,
+            'colors' => collect(CategoryColor::cases())->map(fn ($c) => ['value' => $c->value, 'label' => $c->label()])->values()->toArray(),
+            'icons' => collect(CategoryIcon::cases())->map(fn ($i) => ['value' => $i->value, 'label' => $i->label()])->values()->toArray(),
+        ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(EditCategoryRequest $request, Category $category):RedirectResponse
+    public function update(EditCategoryRequest $request, Category $category): RedirectResponse
     {
         $data = $request->validated();
         $category->update($data);
+
         return redirect()->route('categories.index')->with('success', 'Category updated successfully');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Category $category):RedirectResponse
+    public function destroy(Category $category): RedirectResponse
     {
         $category->delete();
-        return redirect()->route('category.index')->with('success', 'Category deleted successfully');
+
+        return redirect()->route('categories.index')->with('success', 'Category deleted successfully');
     }
 }

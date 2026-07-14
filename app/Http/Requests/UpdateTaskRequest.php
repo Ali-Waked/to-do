@@ -5,8 +5,7 @@ namespace App\Http\Requests;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
-use App\Models\Task;
-use App\Enums\TaskStatus;
+
 class UpdateTaskRequest extends FormRequest
 {
     /**
@@ -14,7 +13,7 @@ class UpdateTaskRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return Auth::id() == $this->task->user_id && $this->task->status == TaskStatus::TODO;
+        return Auth::id() == $this->task->user_id;
     }
 
     /**
@@ -25,9 +24,9 @@ class UpdateTaskRequest extends FormRequest
     public function rules(): array
     {
         return [
-            "title"=>"required|string|max:255",
-            "description"=>"required|string",
-            "status"=>['required',Rule::enum(TaskStatus::class)],
+            'title' => 'required|string|max:255',
+            'description' => 'required|string',
+            'status' => 'nullable|string|in:todo,in_progress,completed',
         ];
     }
 }

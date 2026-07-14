@@ -2,74 +2,170 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\Task;
+use App\Enums\TaskStatus;
 use App\Http\Requests\AddTaskRequest;
 use App\Http\Requests\UpdateTaskRequest;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Response;
-use Illuminate\Contracts\View\View;
 use App\Models\Category;
+use App\Models\Task;
+use App\Models\Subtask;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class TaskController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index():View
+    public function index(Request $request)
     {
-        return view('tasks.index');
+        $userId = $request->user()->id;
+        $perPage = 15;
+
+        $query = Task::with(['category', 'subtasks'])
+            ->where('user_id', $userId)
+            ->latest();
+
+        if ($request->has('status') && $request->status !== 'all') {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->has('search') && $request->search) {
+            $query->where('title', 'like', '%'.$request->search.'%');
+        }
+
+        $tasks = $query->paginate($perPage)->withQueryString();
+
+        return Inertia::render('Tasks/Index', [
+            'tasks' => $tasks,
+            'categories' => Category::where('user_id', $userId)->get(),
+            'filters' => $request->only(['status', 'search']),
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create():View
+    public function create(Request $request)
     {
-        $categories=Category::all();
-        return view('tasks.create',['categories'=>$categories]);
+        return Inertia::render('Tasks/Create', [
+            'categories' => Category::where('user_id', $request->user()->id)->get(),
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(AddTaskRequest $request):RedirectResponse
+    public function store(AddTaskRequest $request): RedirectResponse
     {
         $task = Task::create($request->validated());
-        return to_route('tasks.index')->with('success','Task has been added !');
+
+        $this->syncSubtasks($task, $request->input('subtasks', []));
+
+        return to_route('tasks.index')->with('success', 'Task has been added !');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Task $task):View
+    public function show(Request $request, Task $task)
     {
-        return view('tasks.edit',compact('task'));
+        abort_unless($task->user_id === $request->user()->id, 403);
+
+        return Inertia::render('Tasks/Edit', [
+            'task' => $task->load('category'),
+            'categories' => Category::where('user_id', $request->user()->id)->get(),
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Task $task):View
+    public function edit(Request $request, Task $task)
     {
-        return view('tasks.edit',compact('task'));
+        abort_unless($task->user_id === $request->user()->id, 403);
+
+        return Inertia::render('Tasks/Edit', [
+            'task' => $task->load('category'),
+            'categories' => Category::where('user_id', $request->user()->id)->get(),
+        ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateTaskRequest $request,Task $task)
+    public function update(UpdateTaskRequest $request, Task $task)
     {
-        $task->update($request->validated());
-        return to_route('tasks.index')->with('success','Task has been updated !');
+        abort_unless($task->user_id === $request->user()->id, 403);
+
+        $data = $request->validated();
+
+        if ($task->subtasks()->exists() && isset($data['status'])) {
+            unset($data['status']);
+        }
+
+        $task->update($data);
+
+        $this->syncSubtasks($task, $request->input('subtasks', []));
+
+        return to_route('tasks.index')->with('success', 'Task has been updated !');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Task $task):RedirectResponse
+    public function destroy(Request $request, Task $task): RedirectResponse
     {
+        abort_unless($task->user_id === $request->user()->id, 403);
+
         $task->delete();
-        return to_route('tasks.index')->with('success','Task has been deleted !');
+
+        return to_route('tasks.index')->with('success', 'Task has been deleted !');
+    }
+
+    public function toggleStatus(Request $request, Task $task)
+    {
+        abort_unless($task->user_id === $request->user()->id, 403);
+
+        if ($task->subtasks()->exists()) {
+            return back()->with('error', 'Task status is automatically managed by subtasks.');
+        }
+
+        if ($request->has('status')) {
+            $newStatus = $request->status;
+        } else {
+            $newStatus = match ($task->status) {
+                TaskStatus::TODO => TaskStatus::IN_PROGRESS,
+                TaskStatus::IN_PROGRESS => TaskStatus::COMPLETED,
+                TaskStatus::COMPLETED => TaskStatus::TODO,
+            };
+        }
+
+        $task->update(['status' => $newStatus]);
+
+        return back()->with('success', 'Task status updated');
+    }
+
+    public function toggleSubtask(Request $request, Subtask $subtask)
+    {
+        abort_unless($subtask->task->user_id === $request->user()->id, 403);
+
+        $subtask->update(['is_completed' => !$subtask->is_completed]);
+
+        return back()->with('success', 'Subtask updated');
+    }
+
+    private function syncSubtasks(Task $task, array $subtasks): void
+    {
+        $existingIds = $task->subtasks()->pluck('id')->toArray();
+        $incomingIds = [];
+
+        foreach ($subtasks as $subtaskData) {
+            $title = trim($subtaskData['title'] ?? '');
+
+            if ($title === '') {
+                continue;
+            }
+
+            $existing = $task->subtasks()
+                ->where('title', $title)
+                ->first();
+
+            if ($existing) {
+                $existing->update(['is_completed' => $subtaskData['is_completed'] ?? false]);
+                $incomingIds[] = $existing->id;
+            } else {
+                $new = $task->subtasks()->create([
+                    'title' => $title,
+                    'is_completed' => $subtaskData['is_completed'] ?? false,
+                ]);
+                $incomingIds[] = $new->id;
+            }
+        }
+
+        $toDelete = array_diff($existingIds, $incomingIds);
+
+        if (!empty($toDelete)) {
+            Subtask::whereIn('id', $toDelete)->delete();
+        }
     }
 }
