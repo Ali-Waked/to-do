@@ -12,8 +12,10 @@ use App\Http\Requests\Ai\SprintRequest;
 use App\Models\AiGeneratedTask;
 use App\Models\Category;
 use App\Models\Project;
+use App\Models\ProjectMember;
 use App\Models\Subtask;
 use App\Models\Task;
+use App\Models\Team;
 use App\Services\Ai\TaskPlannerService;
 use Illuminate\Http\JsonResponse;
 
@@ -159,6 +161,57 @@ class AiTaskController extends Controller
                 'success' => true,
                 'data' => $created,
                 'message' => 'Backlog saved to project successfully.',
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to save backlog: '.$e->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function saveBacklogAsNewProject(Request $request): JsonResponse
+    {
+        $request->validate([
+            'project_name' => 'required|string|max:255',
+            'data' => 'required|array',
+            'data.epics' => 'nullable|array',
+            'data.backlog' => 'nullable|array',
+            'data.sprints' => 'nullable|array',
+        ]);
+
+        $user = $request->user();
+
+        $team = Team::where('owner_id', $user->id)->first();
+
+        if (! $team) {
+            $team = Team::create([
+                'owner_id' => $user->id,
+                'name' => $user->name."'s Team",
+                'description' => 'Personal team',
+            ]);
+
+            $team->members()->attach($user->id, ['role' => 'admin']);
+        }
+
+        $project = Project::create([
+            'team_id' => $team->id,
+            'created_by' => $user->id,
+            'name' => $request->input('project_name'),
+            'description' => 'Created from AI backlog generator',
+            'status' => 'planning',
+        ]);
+
+        $project->members()->attach($user->id, ['role' => 'product_owner']);
+
+        try {
+            $created = $this->taskPlanner->saveBacklogToProject($request->input('data'), $project->id);
+
+            return response()->json([
+                'success' => true,
+                'data' => $created,
+                'project' => $project->load('team'),
+                'message' => 'Project created and backlog saved successfully.',
             ]);
         } catch (\Exception $e) {
             return response()->json([
