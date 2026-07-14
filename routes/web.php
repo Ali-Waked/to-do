@@ -35,7 +35,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return Inertia::render('Teams/TeamCreate');
     })->name('teams.create');
 
-    Route::get('/teams/{team}', function ($team) {
+    Route::get('/teams/{team}', function ($teamId) {
+        $team = \App\Models\Team::findOrFail($teamId);
+
         return Inertia::render('Teams/TeamDetails', [
             'team' => $team->load('owner', 'members', 'projects'),
         ]);
@@ -61,7 +63,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return Inertia::render('Projects/ProjectCreate', ['teams' => $teams]);
     })->name('projects.create');
 
-    Route::get('/projects/{project}', function ($project) {
-        return Inertia::render('Projects/ProjectBoard', ['projectId' => $project->id]);
+    Route::get('/projects/{project}', function ($projectId) {
+        $project = \App\Models\Project::findOrFail($projectId);
+
+        return Inertia::render('Projects/ProjectBoard', [
+            'project' => $project->load('team', 'creator', 'members', 'epics.userStories', 'backlogs', 'sprints'),
+        ]);
     })->name('projects.show');
 });
