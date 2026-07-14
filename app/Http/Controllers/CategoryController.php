@@ -10,14 +10,36 @@ use App\Http\Requests\AddCategoryRequest;
 use App\Http\Requests\EditCategoryRequest;
 use App\Models\Category;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class CategoryController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $categories = Category::query()
+        $userId = $request->user()->id;
+        $perPage = 12;
+
+        $query = Category::query()
             ->select('categories.*')
+            ->where('user_id', $userId)
+            ->withCount([
+                'tasks',
+                'tasks as completed_tasks_count' => function ($query) {
+                    $query->where('status', 'completed');
+                },
+            ]);
+
+        if ($request->has('search') && $request->search) {
+            $query->where(function ($q) use ($request) {
+                $q->where('name', 'like', '%'.$request->search.'%')
+                    ->orWhere('description', 'like', '%'.$request->search.'%');
+            });
+        }
+
+        $categories = $query->orderBy('name')->paginate($perPage)->withQueryString();
+
+        $allCategories = Category::where('user_id', $userId)
             ->withCount([
                 'tasks',
                 'tasks as completed_tasks_count' => function ($query) {
@@ -26,9 +48,9 @@ class CategoryController extends Controller
             ])
             ->get();
 
-        $totalCategories = $categories->count();
-        $mostUsedCategory = $categories->sortByDesc('tasks_count')->first();
-        $tasksInCategories = $categories->sum('tasks_count');
+        $totalCategories = $allCategories->count();
+        $mostUsedCategory = $allCategories->sortByDesc('tasks_count')->first();
+        $tasksInCategories = $allCategories->sum('tasks_count');
 
         $stats = [
             'total' => $totalCategories,
@@ -39,6 +61,7 @@ class CategoryController extends Controller
         return Inertia::render('Categories/Index', [
             'categories' => $categories,
             'stats' => $stats,
+            'filters' => $request->only(['search']),
         ]);
     }
 
