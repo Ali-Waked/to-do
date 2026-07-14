@@ -4,7 +4,7 @@
         <template #search>
             <div class="hidden sm:flex items-center bg-surface-container-high px-3 py-2 rounded-xl border border-outline-variant/30 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
                 <span class="material-symbols-outlined text-on-surface-variant/60 text-[20px] mr-2">search</span>
-                <input v-model="search" class="bg-transparent border-none focus:ring-0 text-sm placeholder:text-on-surface-variant/50 w-48 lg:w-64 outline-none text-on-surface" placeholder="Search tasks..." type="text" />
+                <input v-model="search" @input="debouncedSearch" class="bg-transparent border-none focus:ring-0 text-sm placeholder:text-on-surface-variant/50 w-48 lg:w-64 outline-none text-on-surface" placeholder="Search tasks..." type="text" />
             </div>
         </template>
         <template #actions>
@@ -23,22 +23,22 @@
 
             <!-- Status Filter Pills -->
             <div class="flex flex-wrap gap-2">
-                <button @click="statusFilter = 'all'" class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 cursor-pointer" :class="statusFilter === 'all' ? 'bg-primary text-on-primary shadow-sm' : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'">
-                    All Tasks <span class="ml-1 opacity-70">{{ tasks.length }}</span>
+                <button @click="filterByStatus('all')" class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 cursor-pointer" :class="currentStatus === 'all' ? 'bg-primary text-on-primary shadow-sm' : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'">
+                    All Tasks <span class="ml-1 opacity-70">{{ tasks.total }}</span>
                 </button>
-                <button @click="statusFilter = 'todo'" class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 cursor-pointer" :class="statusFilter === 'todo' ? 'bg-blue-500 text-white shadow-sm dark:bg-blue-600' : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'">
-                    To Do <span class="ml-1 opacity-70">{{ tasksByStatus('todo') }}</span>
+                <button @click="filterByStatus('todo')" class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 cursor-pointer" :class="currentStatus === 'todo' ? 'bg-blue-500 text-white shadow-sm dark:bg-blue-600' : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'">
+                    To Do
                 </button>
-                <button @click="statusFilter = 'in_progress'" class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 cursor-pointer" :class="statusFilter === 'in_progress' ? 'bg-amber-500 text-white shadow-sm dark:bg-amber-600' : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'">
-                    In Progress <span class="ml-1 opacity-70">{{ tasksByStatus('in_progress') }}</span>
+                <button @click="filterByStatus('in_progress')" class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 cursor-pointer" :class="currentStatus === 'in_progress' ? 'bg-amber-500 text-white shadow-sm dark:bg-amber-600' : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'">
+                    In Progress
                 </button>
-                <button @click="statusFilter = 'completed'" class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 cursor-pointer" :class="statusFilter === 'completed' ? 'bg-green-500 text-white shadow-sm dark:bg-green-600' : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'">
-                    Completed <span class="ml-1 opacity-70">{{ tasksByStatus('completed') }}</span>
+                <button @click="filterByStatus('completed')" class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 cursor-pointer" :class="currentStatus === 'completed' ? 'bg-green-500 text-white shadow-sm dark:bg-green-600' : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'">
+                    Completed
                 </button>
             </div>
 
             <!-- Empty State -->
-            <div v-if="filteredTasks.length === 0 && !search && statusFilter === 'all'">
+            <div v-if="tasks.data.length === 0 && !currentSearch && currentStatus === 'all'">
                 <EmptyState icon="checklist" title="No tasks yet" description="Create your first task to get started.">
                     <Link :href="route('tasks.create')" class="mt-5 inline-flex items-center gap-2 bg-primary text-on-primary px-5 py-2.5 rounded-xl font-semibold text-sm shadow-sm hover:brightness-110 active:brightness-90 transition-all cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">add</span>
@@ -47,7 +47,7 @@
                 </EmptyState>
             </div>
 
-            <div v-else-if="filteredTasks.length === 0 && (search || statusFilter !== 'all')" class="flex flex-col items-center justify-center py-16 text-center">
+            <div v-else-if="tasks.data.length === 0 && (currentSearch || currentStatus !== 'all')" class="flex flex-col items-center justify-center py-16 text-center">
                 <div class="w-16 h-16 rounded-2xl bg-surface-container flex items-center justify-center mb-5">
                     <span class="material-symbols-outlined text-3xl text-on-surface-variant/50">search_off</span>
                 </div>
@@ -57,7 +57,7 @@
 
             <!-- Task List -->
             <div v-else class="space-y-2">
-                <div v-for="task in filteredTasks" :key="task.id" class="bg-surface-container-lowest rounded-xl border transition-all duration-200" :class="expandedTask === task.uuid ? 'border-primary/30 shadow-sm' : 'border-outline-variant/30 hover:border-outline-variant/60'">
+                <div v-for="task in tasks.data" :key="task.id" class="bg-surface-container-lowest rounded-xl border transition-all duration-200" :class="expandedTask === task.uuid ? 'border-primary/30 shadow-sm' : 'border-outline-variant/30 hover:border-outline-variant/60'">
                     <!-- Task Header -->
                     <div @click="toggleExpand(task.uuid)" class="flex items-start gap-4 p-4 cursor-pointer select-none">
                         <!-- Status Toggle -->
@@ -152,6 +152,9 @@
                     </transition>
                 </div>
             </div>
+
+            <!-- Pagination -->
+            <Pagination :data="tasks" />
         </div>
 
         <ConfirmDeleteModal
@@ -167,24 +170,29 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { Head, Link, router } from '@inertiajs/vue3'
+import { ref, watch } from 'vue'
+import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/Authenticated.vue'
 import PriorityBadge from '@/Components/PriorityBadge.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import ConfirmDeleteModal from '@/Components/ConfirmDeleteModal.vue'
+import Pagination from '@/Components/Pagination.vue'
 
 const props = defineProps({
-    tasks: { type: Array, default: () => [] },
+    tasks: { type: Object, required: true },
     categories: { type: Array, default: () => [] },
+    filters: { type: Object, default: () => ({}) },
 })
 
-const search = ref('')
-const statusFilter = ref('all')
+const search = ref(props.filters.search || '')
+const currentStatus = ref(props.filters.status || 'all')
+const currentSearch = ref(props.filters.search || '')
 const expandedTask = ref(null)
 const showDeleteModal = ref(false)
 const taskToDelete = ref(null)
 const deleting = ref(false)
+
+let searchTimeout = null
 
 const statusOptions = [
     { value: 'todo', label: 'To Do', icon: 'radio_button_unchecked', activeClass: 'bg-blue-500/10 border-blue-500/30 text-blue-600 dark:bg-blue-500/20 dark:border-blue-400/30 dark:text-blue-400' },
@@ -192,20 +200,28 @@ const statusOptions = [
     { value: 'completed', label: 'Completed', icon: 'check_circle', activeClass: 'bg-green-500/10 border-green-500/30 text-green-600 dark:bg-green-500/20 dark:border-green-400/30 dark:text-green-400' },
 ]
 
-const filteredTasks = computed(() => {
-    let result = props.tasks
-    if (statusFilter.value !== 'all') {
-        result = result.filter(t => t.status === statusFilter.value)
-    }
-    if (search.value) {
-        const q = search.value.toLowerCase()
-        result = result.filter(t => t.title.toLowerCase().includes(q))
-    }
-    return result
-})
+function debouncedSearch() {
+    clearTimeout(searchTimeout)
+    searchTimeout = setTimeout(() => {
+        applyFilters()
+    }, 300)
+}
 
-function tasksByStatus(status) {
-    return props.tasks.filter(t => t.status === status).length
+function filterByStatus(status) {
+    currentStatus.value = status
+    applyFilters()
+}
+
+function applyFilters() {
+    currentSearch.value = search.value
+    const params = {}
+    if (currentStatus.value !== 'all') params.status = currentStatus.value
+    if (search.value) params.search = search.value
+
+    router.get(route('tasks.index'), params, {
+        preserveScroll: true,
+        preserveState: true,
+    })
 }
 
 function toggleExpand(uuid) {
@@ -233,21 +249,18 @@ function formatDate(date) {
 function toggleTaskStatus(task) {
     router.patch(route('tasks.toggle-status', task.uuid), {}, {
         preserveScroll: true,
-        only: ['tasks'],
     })
 }
 
 function updateTaskStatus(task, status) {
     router.patch(route('tasks.toggle-status', task.uuid), { status }, {
         preserveScroll: true,
-        only: ['tasks'],
     })
 }
 
 function toggleSubtask(subtask) {
     router.patch(route('subtasks.toggle', subtask.uuid), {}, {
         preserveScroll: true,
-        only: ['tasks'],
     })
 }
 
