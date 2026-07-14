@@ -15,15 +15,26 @@ Route::middleware(['web', 'auth', 'throttle:30,1'])->group(function () {
     Route::post('/ai/backlog/generate', [AiTaskController::class, 'generateBacklog']);
     Route::post('/ai/tasks/save', [AiTaskController::class, 'saveTasks']);
     Route::post('/ai/backlog/save', [AiTaskController::class, 'saveBacklog']);
+    Route::post('/ai/backlog/save-as-project', [AiTaskController::class, 'saveBacklogAsNewProject']);
 
     // Teams
-    Route::apiResource('teams', TeamController::class);
-    Route::post('/teams/{team}/members', [TeamController::class, 'addMember']);
-    Route::delete('/teams/{team}/members/{user}', [TeamController::class, 'removeMember']);
+    Route::prefix('teams')->group(function () {
+        Route::get('/', [TeamController::class, 'index'])->name('api.teams.index');
+        Route::post('/', [TeamController::class, 'store'])->name('api.teams.store');
+        Route::get('/{team}', [TeamController::class, 'show'])->name('api.teams.show');
+        Route::put('/{team}', [TeamController::class, 'update'])->name('api.teams.update');
+        Route::delete('/{team}', [TeamController::class, 'destroy'])->name('api.teams.destroy');
+        Route::post('/{team}/members', [TeamController::class, 'addMember'])->name('api.teams.members.store');
+        Route::delete('/{team}/members/{user}', [TeamController::class, 'removeMember'])->name('api.teams.members.destroy');
+    });
 
     // Projects
-    Route::apiResource('projects', ProjectController::class)->only(['index', 'store', 'show']);
-    Route::post('/projects/{project}/members', [ProjectController::class, 'addMember']);
+    Route::prefix('projects')->group(function () {
+        Route::get('/', [ProjectController::class, 'index'])->name('api.projects.index');
+        Route::post('/', [ProjectController::class, 'store'])->name('api.projects.store');
+        Route::get('/{project}', [ProjectController::class, 'show'])->name('api.projects.show');
+        Route::post('/{project}/members', [ProjectController::class, 'addMember'])->name('api.projects.members.store');
+    });
 
     // Epics
     Route::post('/projects/{project}/epics', [EpicController::class, 'store']);
