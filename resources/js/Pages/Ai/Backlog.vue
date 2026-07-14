@@ -211,43 +211,77 @@
         <div v-if="showSaveModal" class="fixed inset-0 z-50 flex items-center justify-center p-4" @click.self="showSaveModal = false">
             <div class="fixed inset-0 bg-black/40 backdrop-blur-sm"></div>
             <div class="relative w-full max-w-md bg-surface-container-lowest rounded-2xl shadow-2xl border border-outline-variant/20 p-6">
-                <h3 class="text-lg font-semibold text-on-surface mb-2">Save to Project</h3>
-                <p class="text-sm text-on-surface-variant mb-4">Select a project to save this backlog to.</p>
+                <h3 class="text-lg font-semibold text-on-surface mb-2">Save Backlog</h3>
+                <p class="text-sm text-on-surface-variant mb-4">Choose how to save this backlog.</p>
 
-                <div v-if="loadingProjects" class="flex items-center justify-center py-8">
-                    <svg class="animate-spin h-6 w-6 text-primary" viewBox="0 0 24 24" fill="none">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                    </svg>
-                </div>
-
-                <div v-else-if="projects.length === 0" class="text-center py-8">
-                    <p class="text-sm text-on-surface-variant">No projects found. Create a project first.</p>
-                    <a :href="route('projects.create')" class="inline-flex items-center gap-1.5 mt-3 text-sm font-medium text-primary hover:text-primary/80">
-                        <span class="material-symbols-outlined text-[16px]">add</span>
-                        Create Project
-                    </a>
-                </div>
-
-                <div v-else class="space-y-2 max-h-64 overflow-y-auto">
+                <!-- Tab Switcher -->
+                <div class="flex rounded-xl bg-surface-container-high p-1 mb-4">
                     <button
-                        v-for="project in projects"
-                        :key="project.id"
-                        @click="selectedProject = project"
-                        class="w-full flex items-center gap-3 p-3 rounded-xl border transition-all text-left cursor-pointer"
-                        :class="selectedProject?.id === project.id
-                            ? 'border-primary bg-primary/5'
-                            : 'border-outline-variant/30 hover:border-outline-variant/60 hover:bg-surface-container'"
+                        @click="saveMode = 'existing'"
+                        class="flex-1 py-2 text-sm font-medium rounded-lg transition-all cursor-pointer"
+                        :class="saveMode === 'existing' ? 'bg-surface-container-lowest text-on-surface shadow-sm' : 'text-on-surface-variant hover:text-on-surface'"
                     >
-                        <div class="w-9 h-9 rounded-xl bg-tertiary/10 flex items-center justify-center text-tertiary shrink-0">
-                            <span class="material-symbols-outlined text-[18px]">folder</span>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <p class="text-sm font-medium text-on-surface truncate">{{ project.name }}</p>
-                            <p class="text-xs text-on-surface-variant/60">{{ project.team?.name || 'No team' }}</p>
-                        </div>
-                        <span v-if="selectedProject?.id === project.id" class="material-symbols-outlined text-primary text-[18px]">check_circle</span>
+                        Existing Project
                     </button>
+                    <button
+                        @click="saveMode = 'new'"
+                        class="flex-1 py-2 text-sm font-medium rounded-lg transition-all cursor-pointer"
+                        :class="saveMode === 'new' ? 'bg-surface-container-lowest text-on-surface shadow-sm' : 'text-on-surface-variant hover:text-on-surface'"
+                    >
+                        New Project
+                    </button>
+                </div>
+
+                <!-- Existing Project -->
+                <div v-if="saveMode === 'existing'">
+                    <div v-if="loadingProjects" class="flex items-center justify-center py-8">
+                        <svg class="animate-spin h-6 w-6 text-primary" viewBox="0 0 24 24" fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                        </svg>
+                    </div>
+
+                    <div v-else-if="projects.length === 0" class="text-center py-8">
+                        <p class="text-sm text-on-surface-variant">No projects found.</p>
+                        <button @click="saveMode = 'new'" class="inline-flex items-center gap-1.5 mt-3 text-sm font-medium text-primary hover:text-primary/80 cursor-pointer">
+                            <span class="material-symbols-outlined text-[16px]">add</span>
+                            Create New Project
+                        </button>
+                    </div>
+
+                    <div v-else class="space-y-2 max-h-64 overflow-y-auto">
+                        <button
+                            v-for="project in projects"
+                            :key="project.id"
+                            @click="selectedProject = project"
+                            class="w-full flex items-center gap-3 p-3 rounded-xl border transition-all text-left cursor-pointer"
+                            :class="selectedProject?.id === project.id
+                                ? 'border-primary bg-primary/5'
+                                : 'border-outline-variant/30 hover:border-outline-variant/60 hover:bg-surface-container'"
+                        >
+                            <div class="w-9 h-9 rounded-xl bg-tertiary/10 flex items-center justify-center text-tertiary shrink-0">
+                                <span class="material-symbols-outlined text-[18px]">folder</span>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium text-on-surface truncate">{{ project.name }}</p>
+                                <p class="text-xs text-on-surface-variant/60">{{ project.team?.name || 'No team' }}</p>
+                            </div>
+                            <span v-if="selectedProject?.id === project.id" class="material-symbols-outlined text-primary text-[18px]">check_circle</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- New Project -->
+                <div v-if="saveMode === 'new'" class="space-y-3">
+                    <div>
+                        <label class="text-sm font-medium text-on-surface">Project Name</label>
+                        <input
+                            v-model="newProjectName"
+                            type="text"
+                            placeholder="e.g. My E-commerce App"
+                            class="w-full mt-1 bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-3 text-sm text-on-surface placeholder:text-on-surface-variant/30 focus:border-primary/50 focus:ring-2 focus:ring-primary/10 outline-none transition-all"
+                        />
+                    </div>
                 </div>
 
                 <div v-if="saveError" class="mt-3 text-sm text-error flex items-center gap-1.5">
@@ -260,15 +294,15 @@
                         Cancel
                     </button>
                     <button
-                        @click="saveToProject"
-                        :disabled="!selectedProject || saving"
+                        @click="saveMode === 'existing' ? saveToProject() : saveAsNewProject()"
+                        :disabled="(saveMode === 'existing' && !selectedProject) || (saveMode === 'new' && !newProjectName.trim()) || saving"
                         class="inline-flex items-center gap-2 bg-primary text-on-primary px-5 py-2.5 rounded-xl font-semibold text-sm shadow-sm hover:brightness-110 active:brightness-90 transition-all disabled:opacity-50 cursor-pointer"
                     >
                         <svg v-if="saving" class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                         </svg>
-                        {{ saving ? 'Saving...' : 'Save Backlog' }}
+                        {{ saving ? 'Saving...' : (saveMode === 'existing' ? 'Save to Project' : 'Create & Save') }}
                     </button>
                 </div>
             </div>
@@ -295,6 +329,8 @@ const loadingProjects = ref(false)
 const saving = ref(false)
 const saveError = ref('')
 const saveSuccess = ref('')
+const saveMode = ref('existing')
+const newProjectName = ref('')
 
 function priorityClass(priority) {
     const map = {
@@ -398,11 +434,50 @@ async function saveToProject() {
     }
 }
 
+async function saveAsNewProject() {
+    if (!newProjectName.value.trim() || !result.value) return
+
+    saving.value = true
+    saveError.value = ''
+
+    try {
+        const response = await fetch('/api/ai/backlog/save-as-project', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                project_name: newProjectName.value.trim(),
+                data: result.value,
+            }),
+        })
+
+        const data = await response.json()
+
+        if (data.success) {
+            showSaveModal.value = false
+            saveSuccess.value = 'Project "' + newProjectName.value.trim() + '" created and backlog saved!'
+            newProjectName.value = ''
+        } else {
+            saveError.value = data.message || 'Failed to save backlog.'
+        }
+    } catch (e) {
+        saveError.value = 'Network error. Please try again.'
+    } finally {
+        saving.value = false
+    }
+}
+
 function resetAll() {
     idea.value = ''
     result.value = null
     error.value = ''
     saveSuccess.value = ''
+    saveMode.value = 'existing'
+    newProjectName.value = ''
+    selectedProject.value = null
 }
 
 onMounted(() => {
