@@ -1,0 +1,18 @@
+<?php
+
+namespace App\Enums;
+
+enum EpicStatus: string
+{
+    case PLANNING = 'planning';
+    case IN_PROGRESS = 'in_progress';
+    case COMPLETED = 'completed';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::IN_PROGRESS => 'In Progress',
+            default => ucfirst($this->value),
+        };
+    }
+}
