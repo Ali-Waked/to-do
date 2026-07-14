@@ -6,6 +6,7 @@
                 <span class="material-symbols-outlined text-on-surface-variant/60 text-[20px] mr-2">search</span>
                 <input
                     v-model="search"
+                    @input="debouncedSearch"
                     class="bg-transparent border-none focus:ring-0 text-sm placeholder:text-on-surface-variant/50 w-48 lg:w-64 outline-none text-on-surface"
                     placeholder="Search categories..."
                     type="text"
@@ -33,7 +34,7 @@
             <CategoryStats v-if="stats" :stats="stats" />
 
             <!-- Empty State -->
-            <div v-if="filteredCategories.length === 0 && !search" class="mt-6">
+            <div v-if="categories.data.length === 0 && !currentSearch" class="mt-6">
                 <div class="flex flex-col items-center justify-center py-16 text-center">
                     <div class="w-20 h-20 rounded-2xl bg-surface-container flex items-center justify-center mb-5">
                         <span class="material-symbols-outlined text-4xl text-on-surface-variant/40">folder_off</span>
@@ -51,23 +52,26 @@
             </div>
 
             <!-- Search Empty -->
-            <div v-else-if="filteredCategories.length === 0 && search" class="flex flex-col items-center justify-center py-16 text-center">
+            <div v-else-if="categories.data.length === 0 && currentSearch" class="flex flex-col items-center justify-center py-16 text-center">
                 <div class="w-16 h-16 rounded-2xl bg-surface-container flex items-center justify-center mb-5">
                     <span class="material-symbols-outlined text-3xl text-on-surface-variant/50">search_off</span>
                 </div>
                 <h3 class="text-lg font-semibold text-on-surface mb-1">No results found</h3>
-                <p class="text-sm text-on-surface-variant/70">No categories match "{{ search }}". Try a different search term.</p>
+                <p class="text-sm text-on-surface-variant/70">No categories match "{{ currentSearch }}". Try a different search term.</p>
             </div>
 
             <!-- Category Grid -->
             <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 <CategoryCard
-                    v-for="category in filteredCategories"
+                    v-for="category in categories.data"
                     :key="category.uuid"
                     :category="category"
                     @delete="openDeleteModal"
                 />
             </div>
+
+            <!-- Pagination -->
+            <Pagination :data="categories" />
         </div>
 
         <ConfirmDeleteModal
@@ -83,29 +87,42 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from "vue";
+import { ref, reactive } from "vue";
 import { Head, Link, router } from "@inertiajs/vue3";
 import AuthenticatedLayout from "@/Layouts/Authenticated.vue";
 import CategoryCard from "@/Components/CategoryCard.vue";
 import CategoryStats from "@/Components/CategoryStats.vue";
 import ConfirmDeleteModal from "@/Components/ConfirmDeleteModal.vue";
+import Pagination from "@/Components/Pagination.vue";
 
 const props = defineProps({
-    categories: { type: Array, default: () => [] },
+    categories: { type: Object, required: true },
     stats: { type: Object, default: null },
+    filters: { type: Object, default: () => ({}) },
 });
 
-const search = ref("");
+const search = ref(props.filters.search || "");
+const currentSearch = ref(props.filters.search || "");
 
-const filteredCategories = computed(() => {
-    if (!search.value) return props.categories;
-    const q = search.value.toLowerCase();
-    return props.categories.filter(
-        (c) =>
-            c.name.toLowerCase().includes(q) ||
-            (c.description && c.description.toLowerCase().includes(q)),
-    );
-});
+let searchTimeout = null;
+
+function debouncedSearch() {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => {
+        applySearch();
+    }, 300);
+}
+
+function applySearch() {
+    currentSearch.value = search.value;
+    const params = {};
+    if (search.value) params.search = search.value;
+
+    router.get(route("categories.index"), params, {
+        preserveScroll: true,
+        preserveState: true,
+    });
+}
 
 const deleteModal = reactive({
     show: false,

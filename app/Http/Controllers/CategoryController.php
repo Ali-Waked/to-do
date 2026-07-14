@@ -18,7 +18,6 @@ class CategoryController extends Controller
     public function index(Request $request)
     {
         $userId = $request->user()->id;
-        $perPage = 12;
 
         $query = Category::query()
             ->select('categories.*')
@@ -37,7 +36,7 @@ class CategoryController extends Controller
             });
         }
 
-        $categories = $query->orderBy('name')->paginate($perPage)->withQueryString();
+        $categories = $query->orderBy('name')->paginate(12)->withQueryString();
 
         $allCategories = Category::where('user_id', $userId)
             ->withCount([
