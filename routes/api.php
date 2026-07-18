@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AiTaskController;
 use App\Http\Controllers\Api\BoardController;
 use App\Http\Controllers\Api\EpicController;
+use App\Http\Controllers\Api\ProductBacklogController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\SprintController;
 use App\Http\Controllers\Api\TeamController;
@@ -45,11 +46,13 @@ Route::middleware(['web', 'auth', 'throttle:30,1'])->group(function () {
     Route::get('/projects/{project}/stories/{userStory}', [UserStoryController::class, 'show']);
 
     // Product Backlog
-    Route::post('/projects/{project}/backlog', [App\Http\Controllers\Api\ProductBacklogController::class, 'store']);
+    Route::post('/projects/{project}/backlog', [ProductBacklogController::class, 'store']);
 
     // Sprints
     Route::post('/projects/{project}/sprints', [SprintController::class, 'store']);
     Route::get('/projects/{project}/sprints/{sprint}', [SprintController::class, 'show']);
+    Route::post('/projects/{project}/sprints/{sprint}/items', [SprintController::class, 'attachItem']);
+    Route::delete('/projects/{project}/sprints/{sprint}/items', [SprintController::class, 'detachItem']);
 
     // Board
     Route::get('/projects/{project}/board', [BoardController::class, 'show']);
