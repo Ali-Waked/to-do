@@ -14,7 +14,7 @@ const year = new Date().getFullYear();
       </div>
 
       <div class="flex-1 flex items-center justify-center px-8 py-12">
-        <div class="w-full lg:max-w-[90] space-y-8">
+        <div class="w-full max-w-[400px] space-y-8 animate-fade-in">
           <ApplicationLogo />
           <slot />
         </div>

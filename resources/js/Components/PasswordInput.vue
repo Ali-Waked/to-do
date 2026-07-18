@@ -13,12 +13,12 @@
                 @input="$emit('update:modelValue', $event.target.value)"
                 @blur="$emit('blur')"
                 v-bind="$attrs"
-                class="w-full rounded-xl px-4 py-3 pr-12 text-sm outline-none transition-all duration-200 placeholder:text-on-surface-variant/50"
+                class="w-full rounded-xl px-4 py-3 pr-12 text-sm outline-none transition-all duration-200 placeholder:text-on-surface-variant/40"
                 :class="[
                     disabled ? 'opacity-50 cursor-not-allowed' : '',
                     hasError
-                        ? 'bg-error-container/10 text-on-surface focus:ring-2 focus:ring-error/30'
-                        : 'bg-surface-container-low text-on-surface focus:ring-2 focus:ring-primary/20 hover:bg-surface-container-high'
+                        ? 'border-2 border-error bg-error/5 text-on-surface focus:ring-2 focus:ring-error/20'
+                        : 'border-2 border-outline-variant/40 bg-surface-container-low text-on-surface focus:ring-2 focus:ring-primary/15 hover:border-outline-variant/70'
                 ]"
                 :aria-invalid="hasError"
                 :aria-describedby="hasError ? `${name}-error` : undefined"
@@ -26,7 +26,7 @@
             <button
                 type="button"
                 @click="visible = !visible"
-                class="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface transition-colors p-1 cursor-pointer"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant/50 hover:text-on-surface transition-colors duration-200 p-1 cursor-pointer"
                 :aria-label="visible ? 'Hide password' : 'Show password'"
                 :tabindex="-1"
             >

@@ -1,7 +1,7 @@
 <template>
-    <div class="mb-lg text-center">
-        <h2 class="text-2xl font-bold text-on-surface mb-xs">{{ title }}</h2>
-        <p class="text-sm text-on-surface-variant">{{ subtitle }}</p>
+    <div class="mb-lg text-center animate-fade-in">
+        <h2 class="text-2xl font-bold text-on-surface mb-xs tracking-tight">{{ title }}</h2>
+        <p class="text-sm text-on-surface-variant/70">{{ subtitle }}</p>
     </div>
 </template>
 

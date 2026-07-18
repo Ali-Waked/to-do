@@ -1,17 +1,18 @@
 <template>
     <Link
         :href="href"
-        class="transition-all duration-200 group"
+        class="transition-all duration-200 group relative"
         :class="[
             block
                 ? 'flex flex-col items-center gap-1 px-3 py-3 rounded-xl text-xs'
                 : 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm',
             active
-                ? 'bg-primary/10 text-primary border-l-[3px] border-primary font-semibold'
-                : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface border-l-[3px] border-transparent font-medium'
+                ? 'bg-primary/8 text-primary font-semibold'
+                : 'text-on-surface-variant/70 hover:bg-surface-container hover:text-on-surface font-medium'
         ]"
     >
-        <span class="material-symbols-outlined" :class="block ? 'text-[22px]' : 'text-[20px]'">{{ icon }}</span>
+        <span v-if="active" class="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-primary rounded-r-full transition-all duration-300"></span>
+        <span class="material-symbols-outlined transition-colors duration-200" :class="block ? 'text-[22px]' : 'text-[20px]'">{{ icon }}</span>
         <span><slot /></span>
     </Link>
 </template>

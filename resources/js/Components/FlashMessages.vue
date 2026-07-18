@@ -4,10 +4,10 @@
             <div
                 v-for="(msg, type) in messages"
                 :key="type"
-                class="px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 text-sm font-medium backdrop-blur-sm"
+                class="px-4 py-3 rounded-xl flex items-center gap-2.5 text-sm font-medium shadow-premium-lg backdrop-blur-sm border"
                 :class="type === 'success'
-                    ? 'bg-primary-container/90 text-on-primary-container'
-                    : 'bg-error-container/90 text-on-error-container'"
+                    ? 'bg-success-container/90 text-on-success-container border-success/20'
+                    : 'bg-error-container/90 text-on-error-container border-error/20'"
             >
                 <span class="material-symbols-outlined text-[18px]">{{ type === 'success' ? 'check_circle' : 'error' }}</span>
                 {{ msg }}
@@ -35,14 +35,14 @@ const messages = computed(() => {
 
 <style scoped>
 .flash-enter-active, .flash-leave-active {
-    transition: all 0.3s ease;
+    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .flash-enter-from {
     opacity: 0;
-    transform: translateX(100%) scale(0.9);
+    transform: translateX(100%) scale(0.95);
 }
 .flash-leave-to {
     opacity: 0;
-    transform: translateX(100%) scale(0.9);
+    transform: translateX(100%) scale(0.95);
 }
 </style>

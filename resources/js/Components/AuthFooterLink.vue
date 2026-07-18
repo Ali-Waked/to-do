@@ -1,8 +1,8 @@
 <template>
     <div class="text-center mt-xl">
-        <p class="text-sm text-on-surface-variant">
+        <p class="text-sm text-on-surface-variant/70">
             {{ text }}
-            <Link :href="href" class="text-primary font-semibold hover:underline cursor-pointer">{{ linkText }}</Link>
+            <Link :href="href" class="text-primary font-semibold hover:underline hover:text-primary/80 transition-all duration-200 cursor-pointer">{{ linkText }}</Link>
         </p>
     </div>
 </template>

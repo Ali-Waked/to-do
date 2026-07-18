@@ -5,9 +5,9 @@
         class="relative w-full rounded-xl py-3 px-6 text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 overflow-hidden cursor-pointer"
         :class="[
             variant === 'primary'
-                ? 'bg-primary text-on-primary hover:brightness-110 active:brightness-90 shadow-sm hover:shadow-md'
-                : 'border-2 border-outline-variant text-on-surface hover:bg-surface-container hover:border-on-surface-variant',
-            (disabled || loading) ? 'opacity-50 cursor-not-allowed shadow-none' : ''
+                ? 'bg-gradient-to-b from-primary to-primary/90 text-on-primary shadow-premium-sm hover:shadow-premium hover:-translate-y-0.5 active:translate-y-0'
+                : 'border-2 border-outline-variant/40 text-on-surface hover:bg-surface-container hover:border-outline-variant/70',
+            (disabled || loading) ? 'opacity-50 cursor-not-allowed shadow-none translate-y-0' : ''
         ]"
     >
         <svg v-if="loading" class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">

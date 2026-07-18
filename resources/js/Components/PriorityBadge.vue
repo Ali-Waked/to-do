@@ -1,5 +1,5 @@
 <template>
-    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium" :class="badgeClass">
+    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide" :class="badgeClass">
         <span class="w-1.5 h-1.5 rounded-full" :class="dotClass"></span>
         {{ label }}
     </span>
@@ -15,16 +15,16 @@ const props = defineProps({
 const config = computed(() => {
     const map = {
         high: {
-            bg: 'bg-error-container text-on-error-container dark:bg-red-950 dark:text-red-300',
-            dot: 'bg-error dark:bg-red-400',
+            bg: 'bg-error/10 text-error',
+            dot: 'bg-error',
         },
         medium: {
-            bg: 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
-            dot: 'bg-amber-500 dark:bg-amber-400',
+            bg: 'bg-warning/10 text-warning',
+            dot: 'bg-warning',
         },
         low: {
-            bg: 'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300',
-            dot: 'bg-green-500 dark:bg-green-400',
+            bg: 'bg-success/10 text-success',
+            dot: 'bg-success',
         },
     }
     return map[props.priority] || map.low

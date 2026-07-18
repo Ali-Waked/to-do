@@ -205,9 +205,20 @@ function closeAddMemberModal() {
     addMemberForm.clearErrors()
 }
 
-function removeMember(userId) {
-    router.delete(`/api/teams/${props.team.id}/members/${userId}`, {
-        preserveScroll: true,
-    })
+async function removeMember(userId) {
+    if (!confirm('Are you sure you want to remove this member?')) return
+
+    try {
+        await fetch(`/api/teams/${props.team.id}/members/${userId}`, {
+            method: 'DELETE',
+            headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        })
+        router.reload({ only: ['team'] })
+    } catch (e) {
+        console.error(e)
+    }
 }
 </script>

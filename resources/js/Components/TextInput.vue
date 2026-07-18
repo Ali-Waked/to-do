@@ -11,12 +11,12 @@
             @input="$emit('update:modelValue', $event.target.value)"
             @blur="$emit('blur')"
             v-bind="$attrs"
-            class="w-full rounded-xl px-4 py-3 text-sm outline-none transition-all duration-200 placeholder:text-on-surface-variant/50"
+            class="w-full rounded-xl px-4 py-3 text-sm outline-none transition-all duration-200 placeholder:text-on-surface-variant/40"
             :class="[
                 disabled ? 'opacity-50 cursor-not-allowed' : '',
                 hasError
-                    ? 'border-2 border-error bg-error-container/10 text-on-surface focus:ring-2 focus:ring-error/30 focus:border-error'
-                    : 'border-2 border-outline-variant bg-surface-container-low text-on-surface focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-on-surface-variant'
+                    ? 'border-2 border-error bg-error/5 text-on-surface focus:ring-2 focus:ring-error/20 focus:border-error'
+                    : 'border-2 border-outline-variant/40 bg-surface-container-low text-on-surface focus:ring-2 focus:ring-primary/15 focus:border-primary hover:border-outline-variant/70'
             ]"
             :aria-invalid="hasError"
             :aria-describedby="hasError ? `${name}-error` : undefined"
