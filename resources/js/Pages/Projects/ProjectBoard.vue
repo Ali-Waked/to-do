@@ -3,6 +3,15 @@
         <Head :title="project?.name || 'Project Board'" />
 
         <div class="max-w-7xl mx-auto space-y-6">
+            <!-- Success Flash -->
+            <div v-if="$page.props.flash?.success" class="flex items-center gap-3 bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800/50 rounded-xl px-4 py-3">
+                <span class="material-symbols-outlined text-green-600 dark:text-green-400 text-[20px]">check_circle</span>
+                <p class="text-sm text-green-700 dark:text-green-300 flex-1">{{ $page.props.flash.success }}</p>
+                <button @click="$page.props.flash.success = null" class="text-green-600/60 hover:text-green-600 transition-colors cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
+
             <!-- Header -->
             <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
@@ -37,6 +46,10 @@
                     <button @click="showAddEpic = true" class="inline-flex items-center gap-2 bg-surface-container-high text-on-surface px-4 py-2 rounded-xl font-semibold text-sm border border-outline-variant/50 hover:bg-surface-container-highest transition-all cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">add</span>
                         Epic
+                    </button>
+                    <button @click="showAddStory = true" class="inline-flex items-center gap-2 bg-surface-container-high text-on-surface px-4 py-2 rounded-xl font-semibold text-sm border border-outline-variant/50 hover:bg-surface-container-highest transition-all cursor-pointer">
+                        <span class="material-symbols-outlined text-[18px]">add</span>
+                        Story
                     </button>
                     <button @click="showAddBacklog = true" class="inline-flex items-center gap-2 bg-surface-container-high text-on-surface px-4 py-2 rounded-xl font-semibold text-sm border border-outline-variant/50 hover:bg-surface-container-highest transition-all cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">add</span>
@@ -76,7 +89,7 @@
                 <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4 transition-all duration-200 hover:shadow-sm">
                     <div class="flex items-center gap-3">
                         <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: color-mix(in srgb, var(--color-success) 12%, transparent)">
-                            <span class="material-symbols-outlined text-[20px]" style="color: var(--color-success)">sprint</span>
+                            <span class="material-symbols-outlined text-[20px]" style="color: var(--color-success)">timer</span>
                         </div>
                         <div>
                             <p class="text-xl font-bold tracking-tight text-on-surface">{{ project?.sprints?.length || 0 }}</p>
@@ -87,7 +100,7 @@
                 <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4 transition-all duration-200 hover:shadow-sm">
                     <div class="flex items-center gap-3">
                         <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: color-mix(in srgb, var(--color-warning) 12%, transparent)">
-                            <span class="material-symbols-outlined text-[20px]" style="color: var(--color-warning)">story</span>
+                            <span class="material-symbols-outlined text-[20px]" style="color: var(--color-warning)">auto_stories</span>
                         </div>
                         <div>
                             <p class="text-xl font-bold tracking-tight text-on-surface">{{ totalStories }}</p>
@@ -117,9 +130,17 @@
             </div>
 
             <!-- Board Tab -->
-            <div v-if="activeTab === 'board'" class="flex gap-4 overflow-x-auto pb-4 -mx-1 px-1">
+            <div v-if="activeTab === 'board'" class="overflow-hidden">
+                <div class="overflow-x-auto pb-4">
+                    <div class="flex gap-4 min-w-max">
                 <!-- Backlog Column -->
-                <div class="flex-shrink-0 w-80 bg-surface-container-low rounded-2xl border border-outline-variant/30 p-4 min-h-[400px]">
+                <div
+                    class="flex-shrink-0 w-80 bg-surface-container-low rounded-2xl border border-outline-variant/30 p-4 min-h-[400px] transition-colors duration-200"
+                    :class="{ 'ring-2 ring-primary/50 bg-primary/5': dragOverColumn === 'backlog' }"
+                    @dragover.prevent="onDragOver('backlog')"
+                    @dragleave="onDragLeave"
+                    @drop.prevent="onDrop('backlog', null)"
+                >
                     <div class="flex items-center justify-between mb-4">
                         <h3 class="text-sm font-semibold text-on-surface flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full bg-on-surface-variant/30"></span>
@@ -131,7 +152,11 @@
                         <div
                             v-for="item in boardBacklog"
                             :key="item.id"
-                            class="group bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-3.5 hover:border-outline-variant/60 hover:shadow-sm transition-all cursor-pointer"
+                            draggable="true"
+                            @dragstart="onDragStart(item, 'backlog')"
+                            @dragend="onDragEnd"
+                            class="group bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-3.5 hover:border-outline-variant/60 hover:shadow-sm transition-all cursor-grab active:cursor-grabbing"
+                            :class="{ 'opacity-50 ring-2 ring-primary': draggingItem?.id === item.id && draggingFrom === 'backlog' }"
                         >
                             <div class="flex items-start justify-between gap-2 mb-2">
                                 <p class="text-sm font-medium text-on-surface line-clamp-2">{{ item.title }}</p>
@@ -145,7 +170,7 @@
                                     <span class="material-symbols-outlined text-[11px]">description</span>
                                     {{ item.user_story.title }}
                                 </span>
-                                <span v-if="item.story_points" class="text-[10px] text-on-surface-variant/40 ml-auto">{{ item.story_points }} pts</span>
+                                <span v-if="item.user_story?.story_points" class="text-[10px] text-on-surface-variant/40 ml-auto">{{ item.user_story.story_points }} pts</span>
                             </div>
                         </div>
                         <div v-if="!boardBacklog.length" class="text-center py-8">
@@ -159,7 +184,11 @@
                 <div
                     v-for="sprint in project?.sprints || []"
                     :key="sprint.id"
-                    class="flex-shrink-0 w-80 bg-surface-container-low rounded-2xl border border-outline-variant/30 p-4 min-h-[400px]"
+                    class="flex-shrink-0 w-80 bg-surface-container-low rounded-2xl border border-outline-variant/30 p-4 min-h-[400px] transition-colors duration-200"
+                    :class="{ 'ring-2 ring-primary/50 bg-primary/5': dragOverColumn === 'sprint-' + sprint.id }"
+                    @dragover.prevent="onDragOver('sprint-' + sprint.id)"
+                    @dragleave="onDragLeave"
+                    @drop.prevent="onDrop('sprint-' + sprint.id, sprint.id)"
                 >
                     <div class="flex items-center justify-between mb-4">
                         <h3 class="text-sm font-semibold text-on-surface flex items-center gap-2">
@@ -182,7 +211,11 @@
                         <div
                             v-for="item in sprint.backlogItems || []"
                             :key="item.id"
-                            class="group bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-3.5 hover:border-outline-variant/60 hover:shadow-sm transition-all cursor-pointer"
+                            draggable="true"
+                            @dragstart="onDragStart(item, 'sprint', sprint.id)"
+                            @dragend="onDragEnd"
+                            class="group bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-3.5 hover:border-outline-variant/60 hover:shadow-sm transition-all cursor-grab active:cursor-grabbing"
+                            :class="{ 'opacity-50 ring-2 ring-primary': draggingItem?.id === item.id }"
                         >
                             <div class="flex items-start justify-between gap-2 mb-2">
                                 <p class="text-sm font-medium text-on-surface line-clamp-2">{{ item.title }}</p>
@@ -196,11 +229,14 @@
                                     <span class="material-symbols-outlined text-[11px]">description</span>
                                     {{ item.user_story.title }}
                                 </span>
+                                <button @click.stop="removeFromSprint(item.id, sprint.id)" class="ml-auto opacity-0 group-hover:opacity-100 text-[10px] font-medium text-error hover:text-error/80 transition-all cursor-pointer">
+                                    Remove
+                                </button>
                             </div>
                         </div>
-                        <div v-if="!(sprint.backlogItems?.length)" class="text-center py-8">
-                            <span class="material-symbols-outlined text-3xl text-on-surface-variant/20 mb-2">inbox</span>
-                            <p class="text-xs text-on-surface-variant/50">No items in sprint</p>
+                        <div v-if="!(sprint.backlogItems?.length)" class="text-center py-8 border-2 border-dashed border-outline-variant/30 rounded-xl">
+                            <span class="material-symbols-outlined text-3xl text-on-surface-variant/20 mb-2">drag_indicator</span>
+                            <p class="text-xs text-on-surface-variant/50">Drop items here</p>
                         </div>
                     </div>
                 </div>
@@ -216,6 +252,8 @@
                             <span class="material-symbols-outlined text-[16px]">add</span>
                             Add Backlog Item
                         </button>
+                    </div>
+                </div>
                     </div>
                 </div>
             </div>
@@ -255,7 +293,7 @@
                                         <span v-else class="text-xs text-on-surface-variant/30">-</span>
                                     </td>
                                     <td class="px-5 py-3.5">
-                                        <span v-if="item.story_points" class="text-xs text-on-surface-variant/60">{{ item.story_points }}</span>
+                                        <span v-if="item.user_story?.story_points" class="text-xs text-on-surface-variant/60">{{ item.user_story.story_points }}</span>
                                         <span v-else class="text-xs text-on-surface-variant/30">-</span>
                                     </td>
                                 </tr>
@@ -270,6 +308,58 @@
                     <button @click="showAddBacklog = true" class="inline-flex items-center gap-2 bg-primary text-on-primary px-4 py-2 rounded-xl font-semibold text-sm shadow-sm hover:brightness-110 transition-all cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">add</span>
                         Add Backlog Item
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stories Tab -->
+            <div v-if="activeTab === 'stories'">
+                <div v-if="totalStories > 0" class="space-y-3">
+                    <div v-for="epic in project?.epics || []" :key="epic.id">
+                        <div v-if="epic.user_stories?.length" class="mb-4">
+                            <h3 class="text-sm font-semibold text-on-surface mb-3 flex items-center gap-2">
+                                <span class="material-symbols-outlined text-[16px] text-primary">hub</span>
+                                {{ epic.title }}
+                            </h3>
+                            <div class="space-y-2">
+                                <div
+                                    v-for="story in epic.user_stories"
+                                    :key="story.id"
+                                    class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-4 hover:shadow-sm transition-all"
+                                >
+                                    <div class="flex items-start justify-between gap-3 mb-2">
+                                        <h4 class="text-sm font-medium text-on-surface">{{ story.title }}</h4>
+                                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full uppercase shrink-0" :class="priorityClass(story.priority)">
+                                            {{ story.priority || 'medium' }}
+                                        </span>
+                                    </div>
+                                    <p v-if="story.description" class="text-xs text-on-surface-variant/60 line-clamp-2 mb-2">{{ story.description }}</p>
+                                    <div class="flex items-center gap-3 text-[10px] text-on-surface-variant/50">
+                                        <span v-if="story.story_points" class="flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-[11px]">tag</span>
+                                            {{ story.story_points }} pts
+                                        </span>
+                                        <span v-if="story.acceptance_criteria?.length" class="flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-[11px]">checklist</span>
+                                            {{ story.acceptance_criteria.length }} criteria
+                                        </span>
+                                        <span class="flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-[11px]">flag</span>
+                                            {{ story.status || 'backlog' }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div v-else class="text-center py-16">
+                    <span class="material-symbols-outlined text-4xl text-on-surface-variant/20 mb-3">auto_stories</span>
+                    <h3 class="text-base font-semibold text-on-surface mb-1">No user stories yet</h3>
+                    <p class="text-sm text-on-surface-variant/60 mb-4">Create user stories to describe requirements within your epics.</p>
+                    <button @click="showAddStory = true" class="inline-flex items-center gap-2 bg-primary text-on-primary px-4 py-2 rounded-xl font-semibold text-sm shadow-sm hover:brightness-110 transition-all cursor-pointer">
+                        <span class="material-symbols-outlined text-[18px]">add</span>
+                        Create Story
                     </button>
                 </div>
             </div>
@@ -325,7 +415,7 @@
                         <div class="flex items-start justify-between gap-4 mb-3">
                             <div class="flex items-center gap-3">
                                 <div class="w-9 h-9 rounded-xl flex items-center justify-center" :class="sprint.status === 'active' ? 'bg-green-100 dark:bg-green-900/30' : 'bg-surface-container-high'">
-                                    <span class="material-symbols-outlined text-[18px]" :class="sprint.status === 'active' ? 'text-green-600' : 'text-on-surface-variant'">sprint</span>
+                                    <span class="material-symbols-outlined text-[18px]" :class="sprint.status === 'active' ? 'text-green-600' : 'text-on-surface-variant'">timer</span>
                                 </div>
                                 <div>
                                     <h4 class="text-sm font-semibold text-on-surface">{{ sprint.name }}</h4>
@@ -363,7 +453,7 @@
                     </div>
                 </div>
                 <div v-else class="text-center py-16">
-                    <span class="material-symbols-outlined text-4xl text-on-surface-variant/20 mb-3">sprint</span>
+                    <span class="material-symbols-outlined text-4xl text-on-surface-variant/20 mb-3">timer</span>
                     <h3 class="text-base font-semibold text-on-surface mb-1">No sprints yet</h3>
                     <p class="text-sm text-on-surface-variant/60 mb-4">Create sprints to plan your work in time-boxed iterations.</p>
                     <button @click="showAddSprint = true" class="inline-flex items-center gap-2 bg-primary text-on-primary px-4 py-2 rounded-xl font-semibold text-sm shadow-sm hover:brightness-110 transition-all cursor-pointer">
@@ -448,19 +538,13 @@
                         <label class="text-sm font-medium text-on-surface">Description</label>
                         <textarea v-model="backlogForm.description" rows="2" placeholder="Brief description of this item" class="w-full bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-3 text-sm text-on-surface placeholder:text-on-surface-variant/40 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all resize-none" />
                     </div>
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="space-y-1.5">
-                            <label class="text-sm font-medium text-on-surface">Priority</label>
-                            <select v-model="backlogForm.priority" class="w-full bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-3 text-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all cursor-pointer">
-                                <option value="low">Low</option>
-                                <option value="medium" selected>Medium</option>
-                                <option value="high">High</option>
-                            </select>
-                        </div>
-                        <div class="space-y-1.5">
-                            <label class="text-sm font-medium text-on-surface">Story Points</label>
-                            <input v-model.number="backlogForm.story_points" type="number" min="0" max="100" placeholder="0" class="w-full bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-3 text-sm text-on-surface placeholder:text-on-surface-variant/40 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all" />
-                        </div>
+                    <div class="space-y-1.5">
+                        <label class="text-sm font-medium text-on-surface">Priority</label>
+                        <select v-model="backlogForm.priority" class="w-full bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-3 text-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all cursor-pointer">
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                        </select>
                     </div>
                 </div>
                 <div v-if="backlogForm.errors?.title" class="mt-2 text-sm text-error">{{ backlogForm.errors.title }}</div>
@@ -480,7 +564,7 @@
             <div class="relative w-full max-w-[440px] bg-surface-container-lowest rounded-2xl shadow-2xl border border-outline-variant/20 p-6">
                 <div class="flex items-center gap-3 mb-5">
                     <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background-color: color-mix(in srgb, var(--color-success) 12%, transparent)">
-                        <span class="material-symbols-outlined text-[20px]" style="color: var(--color-success)">sprint</span>
+                        <span class="material-symbols-outlined text-[20px]" style="color: var(--color-success)">timer</span>
                     </div>
                     <div>
                         <h3 class="text-lg font-semibold text-on-surface">Add Sprint</h3>
@@ -517,6 +601,80 @@
                 </div>
             </div>
         </div>
+
+        <!-- Add Story Modal -->
+        <div v-if="showAddStory" class="fixed inset-0 z-50 flex items-center justify-center p-4" @click.self="showAddStory = false">
+            <div class="fixed inset-0 bg-black/40 backdrop-blur-sm"></div>
+            <div class="relative w-full max-w-[500px] bg-surface-container-lowest rounded-2xl shadow-2xl border border-outline-variant/20 max-h-[90vh] overflow-y-auto">
+                <div class="p-6">
+                    <div class="flex items-center gap-3 mb-5">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background-color: color-mix(in srgb, var(--color-warning) 12%, transparent)">
+                            <span class="material-symbols-outlined text-[20px]" style="color: var(--color-warning)">auto_stories</span>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-on-surface">Add User Story</h3>
+                            <p class="text-xs text-on-surface-variant/60">Describe a user requirement</p>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="space-y-1.5">
+                            <label class="text-sm font-medium text-on-surface">Epic <span class="text-error">*</span></label>
+                            <select v-model="storyForm.epic_id" class="w-full bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-3 text-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all">
+                                <option value="">Select an epic</option>
+                                <option v-for="epic in project?.epics || []" :key="epic.id" :value="epic.id">{{ epic.title }}</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-sm font-medium text-on-surface">Title <span class="text-error">*</span></label>
+                            <input v-model="storyForm.title" type="text" placeholder="e.g. As a user, I want to..." class="w-full bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-3 text-sm text-on-surface placeholder:text-on-surface-variant/40 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all" />
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-sm font-medium text-on-surface">Description <span class="text-error">*</span></label>
+                            <textarea v-model="storyForm.description" rows="3" placeholder="Describe the user story..." class="w-full bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-3 text-sm text-on-surface placeholder:text-on-surface-variant/40 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all resize-none" />
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-sm font-medium text-on-surface">Acceptance Criteria</label>
+                            <div v-for="(criteria, index) in storyForm.acceptance_criteria" :key="index" class="flex items-center gap-2 mb-2">
+                                <input v-model="storyForm.acceptance_criteria[index]" type="text" placeholder="Enter criteria..." class="flex-1 bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant/40 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all" />
+                                <button type="button" @click="storyForm.acceptance_criteria.splice(index, 1)" class="p-1.5 hover:bg-error-container/20 rounded-lg transition-colors text-on-surface-variant/40 hover:text-error cursor-pointer">
+                                    <span class="material-symbols-outlined text-[16px]">close</span>
+                                </button>
+                            </div>
+                            <button type="button" @click="storyForm.acceptance_criteria.push('')" class="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary/80 cursor-pointer">
+                                <span class="material-symbols-outlined text-[14px]">add</span>
+                                Add Criteria
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="space-y-1.5">
+                                <label class="text-sm font-medium text-on-surface">Priority</label>
+                                <select v-model="storyForm.priority" class="w-full bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-3 text-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all">
+                                    <option value="low">Low</option>
+                                    <option value="medium">Medium</option>
+                                    <option value="high">High</option>
+                                </select>
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="text-sm font-medium text-on-surface">Story Points</label>
+                                <input v-model.number="storyForm.story_points" type="number" min="1" max="100" placeholder="1" class="w-full bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-3 text-sm text-on-surface placeholder:text-on-surface-variant/40 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all" />
+                            </div>
+                        </div>
+                    </div>
+                    <div v-if="storyForm.errors?.epic_id || storyForm.errors?.title || storyForm.errors?.description" class="mt-3 p-3 bg-error/10 rounded-xl">
+                        <p v-if="storyForm.errors?.epic_id" class="text-sm text-error">{{ storyForm.errors.epic_id }}</p>
+                        <p v-if="storyForm.errors?.title" class="text-sm text-error">{{ storyForm.errors.title }}</p>
+                        <p v-if="storyForm.errors?.description" class="text-sm text-error">{{ storyForm.errors.description }}</p>
+                    </div>
+                    <div class="flex items-center justify-end gap-3 mt-6">
+                        <button @click="showAddStory = false" class="px-4 py-2.5 text-sm font-medium rounded-xl border border-outline-variant/50 text-on-surface hover:bg-surface-container transition-colors cursor-pointer">Cancel</button>
+                        <button @click="addStory" :disabled="submitting || !storyForm.epic_id || !storyForm.title || !storyForm.description" class="inline-flex items-center gap-2 bg-primary text-on-primary px-5 py-2.5 rounded-xl font-semibold text-sm hover:brightness-110 transition-all disabled:opacity-50 cursor-pointer">
+                            <svg v-if="submitting" class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" /><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" /></svg>
+                            {{ submitting ? 'Adding...' : 'Add Story' }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </AuthenticatedLayout>
 </template>
 
@@ -531,12 +689,22 @@ const props = defineProps({
 
 const activeTab = ref('board')
 const showAddEpic = ref(false)
+const showAddStory = ref(false)
 const showAddBacklog = ref(false)
 const showAddSprint = ref(false)
 const submitting = ref(false)
+const openBacklogMenu = ref(null)
+const addingToSprint = ref(null)
+
+// Drag and drop
+const draggingItem = ref(null)
+const draggingFrom = ref(null)
+const draggingFromSprintId = ref(null)
+const dragOverColumn = ref(null)
 
 const epicForm = useForm({ title: '', description: '', priority: 'medium', status: 'planning' })
-const backlogForm = useForm({ title: '', description: '', priority: 'medium', story_points: null })
+const storyForm = useForm({ epic_id: '', title: '', description: '', acceptance_criteria: [''], priority: 'medium', story_points: null })
+const backlogForm = useForm({ title: '', description: '', priority: 'medium' })
 const sprintForm = useForm({ name: '', goal: '', start_date: '', end_date: '' })
 
 const totalStories = computed(() => {
@@ -556,47 +724,102 @@ const boardBacklog = computed(() => {
 const tabs = computed(() => [
     { key: 'board', label: 'Board', icon: 'view_kanban', count: null },
     { key: 'backlog', label: 'Backlog', icon: 'list_alt', count: boardBacklog.value.length },
+    { key: 'stories', label: 'Stories', icon: 'auto_stories', count: totalStories.value },
     { key: 'epics', label: 'Epics', icon: 'layers', count: props.project?.epics?.length || 0 },
     { key: 'sprints', label: 'Sprints', icon: 'sprint', count: props.project?.sprints?.length || 0 },
 ])
 
-function addEpic() {
+async function addEpic() {
     submitting.value = true
-    epicForm.post(`/api/projects/${props.project.id}/epics`, {
-        preserveScroll: true,
-        onSuccess: () => {
+    try {
+        const response = await fetch(`/api/projects/${props.project.id}/epics`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify({ title: epicForm.title, description: epicForm.description, priority: epicForm.priority, status: epicForm.status }),
+        })
+        if (response.ok) {
             showAddEpic.value = false
             epicForm.reset()
             router.reload({ only: ['project'] })
-        },
-        onFinish: () => { submitting.value = false },
-    })
+        }
+    } catch (e) {
+        console.error(e)
+    } finally {
+        submitting.value = false
+    }
 }
 
-function addBacklog() {
+async function addStory() {
     submitting.value = true
-    backlogForm.post(`/api/projects/${props.project.id}/backlog`, {
-        preserveScroll: true,
-        onSuccess: () => {
+    try {
+        const criteria = storyForm.acceptance_criteria.filter(c => c.trim() !== '')
+        const response = await fetch(`/api/projects/${props.project.id}/stories`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify({
+                epic_id: storyForm.epic_id,
+                title: storyForm.title,
+                description: storyForm.description,
+                acceptance_criteria: criteria.length > 0 ? criteria : null,
+                priority: storyForm.priority,
+                story_points: storyForm.story_points,
+            }),
+        })
+        if (response.ok) {
+            showAddStory.value = false
+            storyForm.reset()
+            router.reload({ only: ['project'] })
+        } else {
+            const data = await response.json()
+            if (data.errors) {
+                storyForm.errors = data.errors
+            }
+        }
+    } catch (e) {
+        console.error(e)
+    } finally {
+        submitting.value = false
+    }
+}
+
+async function addBacklog() {
+    submitting.value = true
+    try {
+        const response = await fetch(`/api/projects/${props.project.id}/backlog`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify({ title: backlogForm.title, description: backlogForm.description, priority: backlogForm.priority }),
+        })
+        if (response.ok) {
             showAddBacklog.value = false
             backlogForm.reset()
             router.reload({ only: ['project'] })
-        },
-        onFinish: () => { submitting.value = false },
-    })
+        }
+    } catch (e) {
+        console.error(e)
+    } finally {
+        submitting.value = false
+    }
 }
 
-function addSprint() {
+async function addSprint() {
     submitting.value = true
-    sprintForm.post(`/api/projects/${props.project.id}/sprints`, {
-        preserveScroll: true,
-        onSuccess: () => {
+    try {
+        const response = await fetch(`/api/projects/${props.project.id}/sprints`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify({ name: sprintForm.name, goal: sprintForm.goal, start_date: sprintForm.start_date, end_date: sprintForm.end_date }),
+        })
+        if (response.ok) {
             showAddSprint.value = false
             sprintForm.reset()
             router.reload({ only: ['project'] })
-        },
-        onFinish: () => { submitting.value = false },
-    })
+        }
+    } catch (e) {
+        console.error(e)
+    } finally {
+        submitting.value = false
+    }
 }
 
 function formatDate(date) {
@@ -656,5 +879,116 @@ function backlogStatusClass(status) {
         completed: 'text-green-600 bg-green-50 dark:bg-green-950 dark:text-green-400',
     }
     return map[status] || 'text-on-surface-variant bg-surface-container-high'
+}
+
+function toggleBacklogMenu(itemId) {
+    openBacklogMenu.value = openBacklogMenu.value === itemId ? null : itemId
+}
+
+function getCsrfToken() {
+    return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+}
+
+async function addToSprint(backlogId, sprintId) {
+    addingToSprint.value = backlogId
+    try {
+        const response = await fetch(`/api/projects/${props.project.id}/sprints/${sprintId}/items`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': getCsrfToken(),
+            },
+            body: JSON.stringify({ backlog_id: backlogId }),
+        })
+        const result = await response.json()
+        if (response.ok) {
+            openBacklogMenu.value = null
+            router.reload({ only: ['project'] })
+        } else {
+            console.error(result.message || 'Failed to add to sprint')
+        }
+    } catch (e) {
+        console.error(e)
+    } finally {
+        addingToSprint.value = null
+    }
+}
+
+async function removeFromSprint(backlogId, sprintId) {
+    try {
+        const response = await fetch(`/api/projects/${props.project.id}/sprints/${sprintId}/items`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': getCsrfToken(),
+            },
+            body: JSON.stringify({ backlog_id: backlogId }),
+        })
+        if (response.ok) {
+            router.reload({ only: ['project'] })
+        }
+    } catch (e) {
+        console.error(e)
+    }
+}
+
+// Drag and drop handlers
+function onDragStart(item, from, sprintId = null) {
+    draggingItem.value = item
+    draggingFrom.value = from
+    draggingFromSprintId.value = sprintId
+}
+
+function onDragEnd() {
+    draggingItem.value = null
+    draggingFrom.value = null
+    draggingFromSprintId.value = null
+    dragOverColumn.value = null
+}
+
+function onDragOver(column) {
+    dragOverColumn.value = column
+}
+
+function onDragLeave() {
+    dragOverColumn.value = null
+}
+
+async function onDrop(toColumn, toSprintId) {
+    dragOverColumn.value = null
+
+    if (!draggingItem.value) return
+
+    const itemId = draggingItem.value.id
+    const from = draggingFrom.value
+    const fromSprintId = draggingFromSprintId.value
+
+    // Same column, no move needed
+    if (from === toColumn) return
+
+    // Moving from backlog to sprint
+    if (from === 'backlog' && toColumn.startsWith('sprint-')) {
+        await addToSprint(itemId, toSprintId)
+        return
+    }
+
+    // Moving from sprint to backlog
+    if (from === 'sprint' && toColumn === 'backlog') {
+        await removeFromSprint(itemId, fromSprintId)
+        return
+    }
+
+    // Moving from one sprint to another
+    if (from === 'sprint' && toColumn.startsWith('sprint-') && fromSprintId !== toSprintId) {
+        await removeFromSprint(itemId, fromSprintId)
+        await addToSprint(itemId, toSprintId)
+        return
+    }
+
+    onDragEnd()
 }
 </script>
