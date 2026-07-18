@@ -26,6 +26,7 @@ export default defineConfig({
         }),
     ],
     server: {
+        port: 5175,
         watch: {
             ignored: ['**/storage/framework/views/**'],
         },
