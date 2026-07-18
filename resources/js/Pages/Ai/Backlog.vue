@@ -210,7 +210,7 @@
         <!-- Save to Project Modal -->
         <div v-if="showSaveModal" class="fixed inset-0 z-50 flex items-center justify-center p-4" @click.self="showSaveModal = false">
             <div class="fixed inset-0 bg-black/40 backdrop-blur-sm"></div>
-            <div class="relative w-full max-w-md bg-surface-container-lowest rounded-2xl shadow-2xl border border-outline-variant/20 p-6">
+            <div class="relative w-full max-w-[400px] bg-surface-container-lowest rounded-2xl shadow-2xl border border-outline-variant/20 p-6">
                 <h3 class="text-lg font-semibold text-on-surface mb-2">Save Backlog</h3>
                 <p class="text-sm text-on-surface-variant mb-4">Choose how to save this backlog.</p>
 
