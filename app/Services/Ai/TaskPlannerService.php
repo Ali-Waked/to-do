@@ -2,10 +2,8 @@
 
 namespace App\Services\Ai;
 
-use App\Models\Epic;
 use App\Models\ProductBacklog;
 use App\Models\Project;
-use App\Models\Sprint;
 use App\Models\UserStory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -160,6 +158,20 @@ PROMPT;
                     'goal' => $sprintData['goal'] ?? null,
                     'status' => 'planned',
                 ]);
+
+                $taskNames = $sprintData['tasks'] ?? [];
+                if (! empty($taskNames)) {
+                    $position = 0;
+                    foreach ($taskNames as $taskName) {
+                        $backlog = collect($created['backlogs'])->first(
+                            fn ($b) => strcasecmp($b->title, $taskName) === 0
+                        );
+                        if ($backlog) {
+                            $sprint->backlogItems()->attach($backlog->id, ['position' => $position++]);
+                        }
+                    }
+                }
+
                 $created['sprints'][] = $sprint;
             }
 
