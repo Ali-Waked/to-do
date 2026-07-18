@@ -29,7 +29,7 @@ class ProjectController extends Controller
         ]);
     }
 
-    public function store(StoreProjectRequest $request)
+    public function store(StoreProjectRequest $request): JsonResponse
     {
         $project = Project::create([
             'team_id' => $request->input('team_id'),
@@ -41,7 +41,12 @@ class ProjectController extends Controller
 
         $project->members()->attach($request->user()->id, ['role' => 'product_owner']);
 
-        return Inertia::location(route('projects.show', $project));
+        session()->flash('success', 'Project "'.$project->name.'" created successfully.');
+
+        return response()->json([
+            'success' => true,
+            'data' => $project->load('team'),
+        ]);
     }
 
     public function show(Project $project)

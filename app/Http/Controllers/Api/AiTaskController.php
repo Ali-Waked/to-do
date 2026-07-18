@@ -12,12 +12,12 @@ use App\Http\Requests\Ai\SprintRequest;
 use App\Models\AiGeneratedTask;
 use App\Models\Category;
 use App\Models\Project;
-use App\Models\ProjectMember;
 use App\Models\Subtask;
 use App\Models\Task;
 use App\Models\Team;
 use App\Services\Ai\TaskPlannerService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class AiTaskController extends Controller
 {

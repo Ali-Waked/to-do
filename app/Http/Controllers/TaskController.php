@@ -6,8 +6,8 @@ use App\Enums\TaskStatus;
 use App\Http\Requests\AddTaskRequest;
 use App\Http\Requests\UpdateTaskRequest;
 use App\Models\Category;
-use App\Models\Task;
 use App\Models\Subtask;
+use App\Models\Task;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -61,7 +61,7 @@ class TaskController extends Controller
         abort_unless($task->user_id === $request->user()->id, 403);
 
         return Inertia::render('Tasks/Edit', [
-            'task' => $task->load('category'),
+            'task' => $task->load(['category', 'subtasks']),
             'categories' => Category::where('user_id', $request->user()->id)->get(),
         ]);
     }
@@ -71,7 +71,7 @@ class TaskController extends Controller
         abort_unless($task->user_id === $request->user()->id, 403);
 
         return Inertia::render('Tasks/Edit', [
-            'task' => $task->load('category'),
+            'task' => $task->load(['category', 'subtasks']),
             'categories' => Category::where('user_id', $request->user()->id)->get(),
         ]);
     }
@@ -129,7 +129,7 @@ class TaskController extends Controller
     {
         abort_unless($subtask->task->user_id === $request->user()->id, 403);
 
-        $subtask->update(['is_completed' => !$subtask->is_completed]);
+        $subtask->update(['is_completed' => ! $subtask->is_completed]);
 
         return back()->with('success', 'Subtask updated');
     }
@@ -164,7 +164,7 @@ class TaskController extends Controller
 
         $toDelete = array_diff($existingIds, $incomingIds);
 
-        if (!empty($toDelete)) {
+        if (! empty($toDelete)) {
             Subtask::whereIn('id', $toDelete)->delete();
         }
     }
